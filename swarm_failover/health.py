@@ -27,12 +27,8 @@ class HealthMonitor:
         self.healthy = False
         self.reasons: list[str] = []
 
-    def evaluate(self, st: VehicleState, now: float, expect_offboard: bool, latch: bool,
-                 ignore_gps: bool = False) -> bool:
-        """Update and return the debounced health flag.
-
-        ignore_gps: skip the no_gps check (ground testing with --observe only).
-        """
+    def evaluate(self, st: VehicleState, now: float, expect_offboard: bool, latch: bool) -> bool:
+        """Update and return the debounced health flag."""
         if self._latched:
             return False
         reasons: list[str] = []
@@ -40,7 +36,7 @@ class HealthMonitor:
             reasons.append("disconnected")
         if st.last_position_update and now - st.last_position_update > self.cfg.telemetry_stale_s:
             reasons.append("telemetry_stale")
-        if not st.gps_ok and not ignore_gps:
+        if not st.gps_ok:
             reasons.append("no_gps")
         if st.battery_pct < self.cfg.min_battery_pct:
             reasons.append("battery_low")

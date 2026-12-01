@@ -158,8 +158,10 @@ class Agent:
             now = self._now()
             st = self.vehicle.state
             was_ok = self.health.healthy
-            ok = self.health.evaluate(st, now, self._expect_offboard, latch=self._airborne,
-                                      ignore_gps=self.cfg.observe)
+            if self.cfg.observe:
+                ok = True  # ground test: local health checks are ignored, always eligible to lead
+            else:
+                ok = self.health.evaluate(st, now, self._expect_offboard, latch=self._airborne)
             if was_ok and not ok:
                 self.log.warning(f"UNHEALTHY: {', '.join(self.health.reasons)}")
             self.election.update_self(ok, st.battery_pct, now)
@@ -314,7 +316,7 @@ class Agent:
             if self.cfg.observe:
                 # Ground test: heartbeats + election only. Never arms, never sends setpoints.
                 self.stage = "OBSERVE"
-                self.log.warning("OBSERVE mode: no arm/takeoff, GPS check skipped. Ctrl+C to quit")
+                self.log.warning("OBSERVE mode: no arm/takeoff, health checks ignored. Ctrl+C to quit")
                 await self._stop.wait()
                 return
             self.stage = "WAIT_READY"

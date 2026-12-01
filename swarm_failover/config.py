@@ -90,7 +90,7 @@ class SwarmConfig:
 
     status_dir: str = "/tmp/swarm_status"
     mock: bool = False
-    observe: bool = False  # ground test: connect + election only, no arm/takeoff, GPS check skipped
+    observe: bool = False  # ground test: connect + election only, no arm/takeoff, health checks ignored
     log_level: str = "INFO"
 
     comms: CommsConfig = field(default_factory=CommsConfig)
@@ -138,7 +138,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--mock", action="store_true", help="use a simulated kinematic vehicle (no PX4)")
     p.add_argument("--observe", action="store_true",
                    help="ground test: connect and run the election only; never arm/take off; "
-                        "skip the GPS health check; do not write params")
+                        "ignore local health checks (always healthy); do not write params")
     p.add_argument("--mission-file", help="JSON waypoint file (default: 50 m square at SITL home)")
     p.add_argument("--takeoff-alt", type=float, default=10.0)
     p.add_argument("--mavlink-base-port", type=int, default=14540)
