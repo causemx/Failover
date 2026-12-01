@@ -158,7 +158,8 @@ class Agent:
             now = self._now()
             st = self.vehicle.state
             was_ok = self.health.healthy
-            ok = self.health.evaluate(st, now, self._expect_offboard, latch=self._airborne)
+            ok = self.health.evaluate(st, now, self._expect_offboard, latch=self._airborne,
+                                      ignore_gps=self.cfg.observe)
             if was_ok and not ok:
                 self.log.warning(f"UNHEALTHY: {', '.join(self.health.reasons)}")
             self.election.update_self(ok, st.battery_pct, now)
@@ -310,6 +311,12 @@ class Agent:
         try:
             self.stage = "CONNECTING"
             await self._race(self.vehicle.connect())
+            if self.cfg.observe:
+                # Ground test: heartbeats + election only. Never arms, never sends setpoints.
+                self.stage = "OBSERVE"
+                self.log.warning("OBSERVE mode: no arm/takeoff, GPS check skipped. Ctrl+C to quit")
+                await self._stop.wait()
+                return
             self.stage = "WAIT_READY"
             await self._race(self.vehicle.wait_ready())
             self.stage = "TAKEOFF"
@@ -373,7 +380,9 @@ class Agent:
 def make_vehicle(cfg: SwarmConfig) -> Any:
     if cfg.mock:
         return MockVehicle(cfg.sys_id, *PX4_SITL_HOME)
-    return MavsdkVehicle(cfg.sys_id, cfg.mavlink_url, cfg.grpc_port, cfg.apply_sitl_params)
+    # Observe mode never writes params to the flight controller.
+    return MavsdkVehicle(cfg.sys_id, cfg.mavlink_url, cfg.grpc_port,
+                         cfg.apply_sitl_params and not cfg.observe)
 
 
 def main(argv: list[str] | None = None) -> None:

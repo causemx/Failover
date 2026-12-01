@@ -90,6 +90,7 @@ class SwarmConfig:
 
     status_dir: str = "/tmp/swarm_status"
     mock: bool = False
+    observe: bool = False  # ground test: connect + election only, no arm/takeoff, GPS check skipped
     log_level: str = "INFO"
 
     comms: CommsConfig = field(default_factory=CommsConfig)
@@ -135,6 +136,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--id", type=int, required=True, help="MAV_SYS_ID of this drone (1..N)")
     p.add_argument("--num", type=int, default=4, help="number of drones in the swarm")
     p.add_argument("--mock", action="store_true", help="use a simulated kinematic vehicle (no PX4)")
+    p.add_argument("--observe", action="store_true",
+                   help="ground test: connect and run the election only; never arm/take off; "
+                        "skip the GPS health check; do not write params")
     p.add_argument("--mission-file", help="JSON waypoint file (default: 50 m square at SITL home)")
     p.add_argument("--takeoff-alt", type=float, default=10.0)
     p.add_argument("--mavlink-base-port", type=int, default=14540)
@@ -169,6 +173,7 @@ def parse_args(argv: list[str] | None = None) -> SwarmConfig:
         sys_id=a.id,
         num_drones=a.num,
         mock=a.mock,
+        observe=a.observe,
         takeoff_alt_m=a.takeoff_alt,
         mavlink_base_port=a.mavlink_base_port,
         grpc_base_port=a.grpc_base_port,
